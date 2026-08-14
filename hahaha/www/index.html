@@ -1,0 +1,2245 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+
+<meta name="viewport"
+      content="width=device-width,
+      initial-scale=1,
+      maximum-scale=1,
+      user-scalable=no">
+
+<title>BLOCK RUSH - TRY 10000</title>
+
+<!-- =====================================================
+     POKI SDK V2
+===================================================== -->
+<script src="https://game-cdn.poki.com/scripts/v2/poki-sdk.js"></script>
+
+<style>
+*{
+  box-sizing:border-box;
+  -webkit-tap-highlight-color:transparent;
+  user-select:none;
+}
+
+html,body{
+  margin:0;
+  width:100%;
+  height:100%;
+  overflow:hidden;
+  background:#dff3ff;
+  font-family:Arial,sans-serif;
+  touch-action:none;
+}
+
+#game{
+  position:fixed;
+  inset:0;
+  overflow:hidden;
+}
+
+canvas{
+  position:absolute;
+  inset:0;
+  width:100%;
+  height:100%;
+  display:block;
+  touch-action:none;
+}
+
+#hud{
+  position:absolute;
+  z-index:20;
+  top:8px;
+  left:7px;
+  right:7px;
+  display:flex;
+  justify-content:space-between;
+  gap:5px;
+  pointer-events:none;
+}
+
+.hud{
+  min-width:64px;
+  padding:7px 5px;
+  text-align:center;
+  color:#172831;
+  background:rgba(255,255,255,.94);
+  border:1px solid rgba(0,0,0,.12);
+  border-radius:9px;
+  font-size:10px;
+  font-weight:900;
+}
+
+.target{
+  position:absolute;
+  z-index:20;
+  top:49px;
+  left:50%;
+  transform:translateX(-50%);
+  padding:5px 12px;
+  border-radius:20px;
+  background:rgba(255,255,255,.82);
+  color:#263740;
+  font-size:10px;
+  font-weight:900;
+  white-space:nowrap;
+  pointer-events:none;
+}
+
+#hint{
+  position:absolute;
+  z-index:20;
+  left:50%;
+  bottom:9px;
+  transform:translateX(-50%);
+  color:rgba(20,35,45,.4);
+  font-size:10px;
+  font-weight:900;
+  white-space:nowrap;
+  pointer-events:none;
+}
+
+#menu,
+#gameover{
+  position:absolute;
+  inset:0;
+  z-index:100;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  background:rgba(230,244,252,.95);
+}
+
+.panel{
+  width:88%;
+  max-width:420px;
+  padding:30px 23px;
+  text-align:center;
+  color:#17252e;
+  background:#fff;
+  border:2px solid #1d2b34;
+  border-radius:23px;
+  box-shadow:0 25px 80px rgba(0,0,0,.2);
+}
+
+.title{
+  margin:0;
+  font-size:40px;
+  letter-spacing:2px;
+  font-weight:1000;
+}
+
+.subtitle{
+  margin:10px 0 22px;
+  color:#697984;
+  font-size:13px;
+  line-height:1.7;
+}
+
+input{
+  width:100%;
+  padding:14px;
+  border:1px solid #aab7c0;
+  border-radius:11px;
+  background:#f7fafc;
+  color:#111;
+  font-size:16px;
+  text-align:center;
+  outline:none;
+}
+
+button{
+  width:100%;
+  margin-top:13px;
+  padding:16px;
+  border:0;
+  border-radius:11px;
+  background:#172831;
+  color:white;
+  font-size:19px;
+  font-weight:900;
+  cursor:pointer;
+}
+
+button:active{
+  transform:scale(.97);
+}
+
+.hidden{
+  display:none!important;
+}
+</style>
+</head>
+
+<body>
+
+<div id="game">
+
+<canvas id="canvas"></canvas>
+
+<div id="hud">
+
+  <div class="hud">
+    SCORE<br>
+    <span id="score">0</span>
+  </div>
+
+  <div class="hud">
+    LEVEL<br>
+    <span id="level">1</span>
+  </div>
+
+  <div class="hud">
+    SPEED<br>
+    <span id="speed">1.0x</span>
+  </div>
+
+  <div class="hud">
+    BEST<br>
+    <span id="best">0</span>
+  </div>
+
+</div>
+
+<div class="target">
+  🏆 TRY TO GET 10,000
+</div>
+
+<div id="hint">
+  TAP • CLICK • SPACE • ↑ TO JUMP
+</div>
+
+<!-- START MENU -->
+
+<div id="menu">
+
+  <div class="panel">
+
+    <h1 class="title">
+      BLOCK RUSH
+    </h1>
+
+    <div class="subtitle">
+
+      RUN • JUMP • SURVIVE
+
+      <br>
+
+      EVERY 300 SCORE = +0.2× SPEED
+
+      <br>
+
+      MAX SPEED = 2.6×
+
+      <br>
+
+      LEVEL 1–100
+
+      <br>
+
+      🏆 TRY TO GET 10,000
+
+    </div>
+
+    <input
+      id="playerName"
+      maxlength="16"
+      placeholder="YOUR NAME">
+
+    <button
+      id="playButton"
+      type="button">
+
+      ▶ PLAY
+
+    </button>
+
+  </div>
+
+</div>
+
+<!-- GAME OVER -->
+
+<div
+  id="gameover"
+  class="hidden">
+
+  <div class="panel">
+
+    <h1 class="title">
+      GAME OVER
+    </h1>
+
+    <div class="subtitle">
+
+      SCORE:
+      <b id="finalScore">0</b>
+
+      <br>
+
+      LEVEL:
+      <b id="finalLevel">1</b>
+
+      <br>
+
+      BEST:
+      <b id="finalBest">0</b>
+
+      <br><br>
+
+      🏆 TRY TO REACH 10,000
+
+    </div>
+
+    <button
+      id="againButton"
+      type="button">
+
+      ↻ PLAY AGAIN
+
+    </button>
+
+  </div>
+
+</div>
+
+</div>
+
+<script>
+
+"use strict";
+
+/* =========================================================
+   POKI SDK
+========================================================= */
+
+let pokiReady = false;
+let pokiGameplayActive = false;
+let pokiLoadingFinished = false;
+
+function safePokiInit(){
+
+  if(
+    !window.PokiSDK ||
+    typeof window.PokiSDK.init !== "function"
+  ){
+    console.log("Poki SDK unavailable - game continues normally");
+    return;
+  }
+
+  try{
+
+    window.PokiSDK.init()
+
+      .then(function(){
+
+        pokiReady = true;
+
+        console.log(
+          "Poki SDK successfully initialized"
+        );
+
+      })
+
+      .catch(function(error){
+
+        pokiReady = false;
+
+        console.log(
+          "Poki SDK initialized with error, game continues",
+          error
+        );
+
+      });
+
+  }catch(error){
+
+    pokiReady = false;
+
+    console.log(
+      "Poki SDK init failed, game continues"
+    );
+
+  }
+
+}
+
+
+/* =========================================================
+   POKI LOADING FINISHED
+========================================================= */
+
+function pokiGameLoadingFinished(){
+
+  if(pokiLoadingFinished)
+    return;
+
+  pokiLoadingFinished = true;
+
+  try{
+
+    if(
+      pokiReady &&
+      window.PokiSDK &&
+      typeof window.PokiSDK.gameLoadingFinished ===
+      "function"
+    ){
+
+      window.PokiSDK.gameLoadingFinished();
+
+      console.log(
+        "Poki gameLoadingFinished fired"
+      );
+
+    }
+
+  }catch(error){
+
+    console.log(
+      "Poki gameLoadingFinished skipped"
+    );
+
+  }
+
+}
+
+
+/* =========================================================
+   POKI GAMEPLAY START
+   ONLY ON FIRST PLAYER INPUT
+========================================================= */
+
+function pokiGameplayStart(){
+
+  if(pokiGameplayActive)
+    return;
+
+  try{
+
+    if(
+      pokiReady &&
+      window.PokiSDK &&
+      typeof window.PokiSDK.gameplayStart ===
+      "function"
+    ){
+
+      window.PokiSDK.gameplayStart();
+
+      pokiGameplayActive = true;
+
+      console.log(
+        "Poki gameplayStart fired"
+      );
+
+    }
+
+  }catch(error){
+
+    console.log(
+      "Poki gameplayStart skipped"
+    );
+
+  }
+
+}
+
+
+/* =========================================================
+   POKI GAMEPLAY STOP
+========================================================= */
+
+function pokiGameplayStop(){
+
+  if(!pokiGameplayActive)
+    return;
+
+  try{
+
+    if(
+      pokiReady &&
+      window.PokiSDK &&
+      typeof window.PokiSDK.gameplayStop ===
+      "function"
+    ){
+
+      window.PokiSDK.gameplayStop();
+
+      console.log(
+        "Poki gameplayStop fired"
+      );
+
+    }
+
+  }catch(error){
+
+    console.log(
+      "Poki gameplayStop skipped"
+    );
+
+  }
+
+  pokiGameplayActive=false;
+
+}
+
+
+/* =========================================================
+   START SDK INITIALIZATION IMMEDIATELY
+========================================================= */
+
+safePokiInit();
+
+
+/* =========================================================
+   CANVAS
+========================================================= */
+
+const canvas=
+document.getElementById("canvas");
+
+const ctx=
+canvas.getContext("2d");
+
+let W=0;
+let H=0;
+let groundY=0;
+
+let running=false;
+
+let score=0;
+let level=1;
+
+let speedMultiplier=1;
+let worldSpeed=5.2;
+
+let distance=0;
+let lastTime=0;
+
+let obstacleDistance=0;
+let nextObstacle=1300;
+
+let obstacles=[];
+let particles=[];
+let clouds=[];
+
+let audio=null;
+
+let bestScore=0;
+
+try{
+
+  bestScore=
+    Number(
+      localStorage.getItem(
+        "blockRushBest"
+      )
+    ) || 0;
+
+}catch(e){
+
+  bestScore=0;
+
+}
+
+
+/* =========================================================
+   PLAYER
+========================================================= */
+
+const player={
+
+  x:100,
+  y:0,
+
+  w:40,
+  h:50,
+
+  vy:0,
+
+  gravity:.70,
+
+  jumpPower:-17.5,
+
+  grounded:true
+
+};
+
+
+/* =========================================================
+   RESIZE
+========================================================= */
+
+function resize(){
+
+  W=Math.max(
+    320,
+    window.innerWidth
+  );
+
+  H=Math.max(
+    240,
+    window.innerHeight
+  );
+
+  canvas.width=W;
+  canvas.height=H;
+
+  groundY=
+    H-
+    Math.max(
+      65,
+      H*.13
+    );
+
+  player.x=
+    Math.max(
+      45,
+      W*.14
+    );
+
+  if(player.grounded){
+
+    player.y=
+      groundY-
+      player.h;
+
+  }
+
+  createClouds();
+
+}
+
+window.addEventListener(
+  "resize",
+  resize
+);
+
+
+/* =========================================================
+   CLOUDS
+========================================================= */
+
+function createClouds(){
+
+  clouds=[];
+
+  for(
+    let i=0;
+    i<8;
+    i++
+  ){
+
+    clouds.push({
+
+      x:Math.random()*W,
+
+      y:
+        70+
+        Math.random()*
+        Math.max(
+          70,
+          H*.24
+        ),
+
+      w:
+        55+
+        Math.random()*75,
+
+      speed:
+        .12+
+        Math.random()*.22
+
+    });
+
+  }
+
+}
+
+
+/* =========================================================
+   AUDIO
+========================================================= */
+
+function initAudio(){
+
+  if(audio)
+    return;
+
+  try{
+
+    const AudioContextClass=
+      window.AudioContext ||
+      window.webkitAudioContext;
+
+    if(AudioContextClass){
+
+      audio=
+        new AudioContextClass();
+
+    }
+
+  }catch(e){
+
+    audio=null;
+
+  }
+
+}
+
+
+function tone(
+  frequency,
+  duration,
+  type,
+  volume
+){
+
+  if(!audio)
+    return;
+
+  try{
+
+    const osc=
+      audio.createOscillator();
+
+    const gain=
+      audio.createGain();
+
+    osc.type=
+      type ||
+      "square";
+
+    osc.frequency.setValueAtTime(
+      frequency,
+      audio.currentTime
+    );
+
+    gain.gain.setValueAtTime(
+      volume || .025,
+      audio.currentTime
+    );
+
+    gain.gain.exponentialRampToValueAtTime(
+      .001,
+      audio.currentTime+
+      duration
+    );
+
+    osc.connect(gain);
+    gain.connect(audio.destination);
+
+    osc.start();
+
+    osc.stop(
+      audio.currentTime+
+      duration
+    );
+
+  }catch(e){}
+
+}
+
+
+/* =========================================================
+   DIFFICULTY
+========================================================= */
+
+function updateDifficulty(){
+
+  const speedSteps=
+    Math.floor(
+      score/300
+    );
+
+  speedMultiplier=
+    Math.min(
+      2.6,
+      1+
+      speedSteps*.2
+    );
+
+  worldSpeed=
+    5.2*
+    speedMultiplier;
+
+  if(score>=3000){
+
+    const extra=
+      Math.min(
+        .08,
+        (score-3000)/
+        70000
+      );
+
+    worldSpeed*=
+      1+
+      extra;
+
+  }
+
+  level=
+    Math.min(
+      100,
+      1+
+      Math.floor(
+        score/100
+      )
+    );
+
+}
+
+
+/* =========================================================
+   JUMP
+========================================================= */
+
+function jump(){
+
+  /*
+    IMPORTANT:
+    First actual player input
+    starts gameplayStart.
+  */
+
+  if(!running)
+    return;
+
+  pokiGameplayStart();
+
+  if(player.grounded){
+
+    player.vy=
+      player.jumpPower;
+
+    player.grounded=false;
+
+    burst(
+      player.x+
+      player.w/2,
+      groundY,
+      7
+    );
+
+    tone(
+      440,
+      .07,
+      "square",
+      .025
+    );
+
+  }
+
+}
+
+
+/* =========================================================
+   INPUT
+========================================================= */
+
+function preventDefault(e){
+
+  try{
+
+    e.preventDefault();
+
+  }catch(err){}
+
+}
+
+
+canvas.addEventListener(
+  "pointerdown",
+  function(e){
+
+    preventDefault(e);
+
+    jump();
+
+  },
+  {
+    passive:false
+  }
+);
+
+
+canvas.addEventListener(
+  "touchstart",
+  function(e){
+
+    preventDefault(e);
+
+    jump();
+
+  },
+  {
+    passive:false
+  }
+);
+
+
+window.addEventListener(
+  "keydown",
+  function(e){
+
+    if(
+      e.code==="Space" ||
+      e.code==="ArrowUp" ||
+      e.code==="KeyW"
+    ){
+
+      e.preventDefault();
+
+      if(!e.repeat){
+
+        jump();
+
+      }
+
+    }
+
+  }
+);
+
+
+/* =========================================================
+   OBSTACLE CREATION
+========================================================= */
+
+function createObstacle(){
+
+  const progress=
+    Math.min(
+      1,
+      score/10000
+    );
+
+  let width=
+    45+
+    Math.random()*50;
+
+  let height;
+
+  const type=
+    Math.random();
+
+  if(type<.45){
+
+    height=
+      30+
+      Math.random()*18;
+
+  }else if(type<.8){
+
+    height=
+      43+
+      Math.random()*25;
+
+  }else{
+
+    height=
+      58+
+      Math.random()*28;
+
+  }
+
+  height+=
+    progress*
+    12;
+
+  height=
+    Math.min(
+      105,
+      height
+    );
+
+  obstacles.push({
+
+    x:
+      W+120,
+
+    y:
+      groundY-height,
+
+    w:width,
+
+    h:height,
+
+    passed:false
+
+  });
+
+  if(
+    score>1800 &&
+    Math.random()<
+    .02+
+    progress*.09
+  ){
+
+    const gap=
+      Math.max(
+        145,
+        220-
+        progress*60
+      );
+
+    const width2=
+      40+
+      Math.random()*35;
+
+    const height2=
+      30+
+      Math.random()*45;
+
+    obstacles.push({
+
+      x:
+        W+
+        120+
+        width+
+        gap,
+
+      y:
+        groundY-height2,
+
+      w:width2,
+
+      h:height2,
+
+      passed:false
+
+    });
+
+  }
+
+}
+
+
+/* =========================================================
+   OBSTACLE DISTANCE
+========================================================= */
+
+function setNextObstacle(){
+
+  const difficulty=
+    Math.min(
+      1,
+      score/10000
+    );
+
+  const minimum=
+    380-
+    difficulty*100;
+
+  const maximum=
+    570-
+    difficulty*150;
+
+  nextObstacle=
+    Math.max(
+      270,
+      minimum+
+      Math.random()*
+      Math.max(
+        70,
+        maximum-minimum
+      )
+    );
+
+}
+
+
+/* =========================================================
+   COLLISION
+========================================================= */
+
+function collision(a,b){
+
+  return(
+
+    a.x<
+    b.x+b.w &&
+
+    a.x+a.w>
+    b.x &&
+
+    a.y<
+    b.y+b.h &&
+
+    a.y+a.h>
+    b.y
+
+  );
+
+}
+
+
+/* =========================================================
+   PARTICLES
+========================================================= */
+
+function burst(
+  x,
+  y,
+  amount
+){
+
+  for(
+    let i=0;
+    i<amount;
+    i++
+  ){
+
+    particles.push({
+
+      x:x,
+      y:y,
+
+      vx:
+        (Math.random()-.5)*6,
+
+      vy:
+        (Math.random()-.5)*6,
+
+      life:1,
+
+      size:
+        2+
+        Math.random()*3
+
+    });
+
+  }
+
+}
+
+
+/* =========================================================
+   GAME OVER
+========================================================= */
+
+function gameOver(){
+
+  if(!running)
+    return;
+
+  running=false;
+
+  /*
+    SDK STOP ONLY AFTER
+    ACTIVE GAMEPLAY
+  */
+
+  pokiGameplayStop();
+
+  tone(
+    110,
+    .25,
+    "sawtooth",
+    .05
+  );
+
+  const finalScore=
+    Math.floor(score);
+
+  if(
+    finalScore>
+    bestScore
+  ){
+
+    bestScore=
+      finalScore;
+
+    try{
+
+      localStorage.setItem(
+        "blockRushBest",
+        bestScore
+      );
+
+    }catch(e){}
+
+  }
+
+  document.getElementById(
+    "finalScore"
+  ).textContent=
+    finalScore;
+
+  document.getElementById(
+    "finalLevel"
+  ).textContent=
+    level;
+
+  document.getElementById(
+    "finalBest"
+  ).textContent=
+    bestScore;
+
+  document.getElementById(
+    "gameover"
+  ).classList.remove(
+    "hidden"
+  );
+
+}
+
+
+/* =========================================================
+   UPDATE
+========================================================= */
+
+function update(dt){
+
+  if(!running)
+    return;
+
+  updateDifficulty();
+
+  score+=
+    .045*
+    worldSpeed*
+    dt;
+
+  distance+=
+    worldSpeed*
+    dt;
+
+
+  /* PLAYER */
+
+  player.vy+=
+    player.gravity*
+    dt;
+
+  player.y+=
+    player.vy*
+    dt;
+
+  if(
+    player.y+
+    player.h>=
+    groundY
+  ){
+
+    player.y=
+      groundY-
+      player.h;
+
+    player.vy=0;
+
+    player.grounded=true;
+
+  }else{
+
+    player.grounded=false;
+
+  }
+
+
+  /* OBSTACLE SPAWN */
+
+  obstacleDistance+=
+    worldSpeed*
+    dt;
+
+  if(
+    obstacleDistance>=
+    nextObstacle
+  ){
+
+    obstacleDistance=0;
+
+    createObstacle();
+
+    setNextObstacle();
+
+  }
+
+
+  /* OBSTACLES */
+
+  for(
+    let i=
+    obstacles.length-1;
+    i>=0;
+    i--
+  ){
+
+    const obstacle=
+      obstacles[i];
+
+    obstacle.x-=
+      worldSpeed*
+      dt;
+
+    if(
+      collision(
+        player,
+        obstacle
+      )
+    ){
+
+      gameOver();
+
+      return;
+
+    }
+
+    if(
+      !obstacle.passed &&
+      obstacle.x+
+      obstacle.w<
+      player.x
+    ){
+
+      obstacle.passed=true;
+
+      score+=3;
+
+      burst(
+        obstacle.x+
+        obstacle.w/2,
+        obstacle.y,
+        4
+      );
+
+    }
+
+    if(
+      obstacle.x+
+      obstacle.w<
+      -150
+    ){
+
+      obstacles.splice(
+        i,
+        1
+      );
+
+    }
+
+  }
+
+
+  /* CLOUDS */
+
+  for(
+    const cloud of clouds
+  ){
+
+    cloud.x-=
+      cloud.speed*
+      worldSpeed*
+      dt;
+
+    if(
+      cloud.x+
+      cloud.w<
+      0
+    ){
+
+      cloud.x=
+        W+
+        100+
+        Math.random()*200;
+
+    }
+
+  }
+
+
+  /* PARTICLES */
+
+  for(
+    let i=
+    particles.length-1;
+    i>=0;
+    i--
+  ){
+
+    const p=
+      particles[i];
+
+    p.x+=
+      p.vx*
+      dt;
+
+    p.y+=
+      p.vy*
+      dt;
+
+    p.vy+=
+      .18*
+      dt;
+
+    p.life-=
+      .045*
+      dt;
+
+    if(
+      p.life<=0
+    ){
+
+      particles.splice(
+        i,
+        1
+      );
+
+    }
+
+  }
+
+  updateHUD();
+
+}
+
+
+/* =========================================================
+   HUD
+========================================================= */
+
+function updateHUD(){
+
+  document.getElementById(
+    "score"
+  ).textContent=
+    Math.floor(score);
+
+  document.getElementById(
+    "level"
+  ).textContent=
+    level;
+
+  document.getElementById(
+    "speed"
+  ).textContent=
+    speedMultiplier.toFixed(1)+
+    "x";
+
+  document.getElementById(
+    "best"
+  ).textContent=
+    bestScore;
+
+}
+
+
+/* =========================================================
+   DRAW
+========================================================= */
+
+function draw(){
+
+  ctx.clearRect(
+    0,
+    0,
+    W,
+    H
+  );
+
+
+  /* SKY */
+
+  const sky=
+    ctx.createLinearGradient(
+      0,
+      0,
+      0,
+      H
+    );
+
+  sky.addColorStop(
+    0,
+    "#b9e9ff"
+  );
+
+  sky.addColorStop(
+    .6,
+    "#eaf9ff"
+  );
+
+  sky.addColorStop(
+    1,
+    "#ffffff"
+  );
+
+  ctx.fillStyle=sky;
+
+  ctx.fillRect(
+    0,
+    0,
+    W,
+    H
+  );
+
+
+  /* CLOUDS */
+
+  for(
+    const cloud of clouds
+  ){
+
+    ctx.fillStyle=
+      "rgba(255,255,255,.82)";
+
+    ctx.beginPath();
+
+    ctx.arc(
+      cloud.x+20,
+      cloud.y+10,
+      14,
+      0,
+      Math.PI*2
+    );
+
+    ctx.arc(
+      cloud.x+43,
+      cloud.y,
+      20,
+      0,
+      Math.PI*2
+    );
+
+    ctx.arc(
+      cloud.x+68,
+      cloud.y+10,
+      15,
+      0,
+      Math.PI*2
+    );
+
+    ctx.fillRect(
+      cloud.x+10,
+      cloud.y+9,
+      cloud.w-20,
+      17
+    );
+
+    ctx.fill();
+
+  }
+
+
+  /* HILLS */
+
+  ctx.fillStyle=
+    "#d5ead9";
+
+  ctx.beginPath();
+
+  ctx.moveTo(
+    0,
+    groundY
+  );
+
+  for(
+    let x=0;
+    x<=W;
+    x+=70
+  ){
+
+    const y=
+      groundY-
+      18-
+      Math.sin(
+        (x+
+        distance*.08)*
+        .018
+      )*
+      17;
+
+    ctx.lineTo(
+      x,
+      y
+    );
+
+  }
+
+  ctx.lineTo(
+    W,
+    groundY
+  );
+
+  ctx.closePath();
+
+  ctx.fill();
+
+
+  /* GROUND */
+
+  ctx.fillStyle=
+    "#fbfdfb";
+
+  ctx.fillRect(
+    0,
+    groundY,
+    W,
+    H-groundY
+  );
+
+  ctx.strokeStyle=
+    "#26343c";
+
+  ctx.lineWidth=2;
+
+  ctx.beginPath();
+
+  ctx.moveTo(
+    0,
+    groundY
+  );
+
+  ctx.lineTo(
+    W,
+    groundY
+  );
+
+  ctx.stroke();
+
+  const groundOffset=
+    distance%75;
+
+  for(
+    let x=
+    -75-groundOffset;
+    x<W+100;
+    x+=75
+  ){
+
+    ctx.fillStyle=
+      "#7a858b";
+
+    ctx.fillRect(
+      x,
+      groundY+25,
+      30,
+      2
+    );
+
+  }
+
+
+  /* OBSTACLES */
+
+  for(
+    const obstacle of obstacles
+  ){
+
+    ctx.fillStyle=
+      "#29383f";
+
+    ctx.strokeStyle=
+      "#142128";
+
+    ctx.lineWidth=2;
+
+    ctx.fillRect(
+      obstacle.x,
+      obstacle.y,
+      obstacle.w,
+      obstacle.h
+    );
+
+    ctx.strokeRect(
+      obstacle.x,
+      obstacle.y,
+      obstacle.w,
+      obstacle.h
+    );
+
+    ctx.fillStyle=
+      "rgba(255,255,255,.18)";
+
+    ctx.fillRect(
+      obstacle.x+4,
+      obstacle.y+4,
+      Math.max(
+        4,
+        obstacle.w-8
+      ),
+      4
+    );
+
+    ctx.strokeStyle=
+      "rgba(0,0,0,.25)";
+
+    for(
+      let y=
+      obstacle.y+15;
+      y<
+      obstacle.y+
+      obstacle.h;
+      y+=15
+    ){
+
+      ctx.beginPath();
+
+      ctx.moveTo(
+        obstacle.x,
+        y
+      );
+
+      ctx.lineTo(
+        obstacle.x+
+        obstacle.w,
+        y-6
+      );
+
+      ctx.stroke();
+
+    }
+
+  }
+
+
+  /* PLAYER SHADOW */
+
+  ctx.fillStyle=
+    "rgba(0,0,0,.13)";
+
+  ctx.beginPath();
+
+  ctx.ellipse(
+    player.x+
+    player.w/2,
+    groundY+3,
+    24,
+    5,
+    0,
+    0,
+    Math.PI*2
+  );
+
+  ctx.fill();
+
+
+  /* PLAYER */
+
+  const px=
+    player.x;
+
+  const py=
+    player.y;
+
+
+  ctx.fillStyle=
+    "#263943";
+
+  ctx.strokeStyle=
+    "#101b20";
+
+  ctx.lineWidth=2;
+
+  ctx.fillRect(
+    px+6,
+    py+20,
+    29,
+    27
+  );
+
+  ctx.strokeRect(
+    px+6,
+    py+20,
+    29,
+    27
+  );
+
+
+  ctx.fillStyle=
+    "#405760";
+
+  ctx.fillRect(
+    px+2,
+    py+4,
+    34,
+    24
+  );
+
+  ctx.strokeRect(
+    px+2,
+    py+4,
+    34,
+    24
+  );
+
+
+  /* ANTENNA */
+
+  ctx.strokeStyle=
+    "#17252c";
+
+  ctx.lineWidth=2;
+
+  ctx.beginPath();
+
+  ctx.moveTo(
+    px+19,
+    py+4
+  );
+
+  ctx.lineTo(
+    px+19,
+    py-3
+  );
+
+  ctx.stroke();
+
+  ctx.fillStyle=
+    "#3ee6ff";
+
+  ctx.beginPath();
+
+  ctx.arc(
+    px+19,
+    py-5,
+    3,
+    0,
+    Math.PI*2
+  );
+
+  ctx.fill();
+
+
+  /* EYES */
+
+  ctx.fillStyle=
+    "#6df3ff";
+
+  ctx.fillRect(
+    px+9,
+    py+11,
+    6,
+    5
+  );
+
+  ctx.fillRect(
+    px+24,
+    py+11,
+    6,
+    5
+  );
+
+
+  /* MOUTH */
+
+  ctx.fillStyle=
+    "#18252b";
+
+  ctx.fillRect(
+    px+12,
+    py+21,
+    14,
+    3
+  );
+
+
+  /* LEGS */
+
+  ctx.fillStyle=
+    "#263943";
+
+  const legStep=
+    player.grounded
+    ?
+    Math.floor(
+      distance/18
+    )%2
+    :
+    0;
+
+  if(legStep===0){
+
+    ctx.fillRect(
+      px+8,
+      py+44,
+      8,
+      9
+    );
+
+    ctx.fillRect(
+      px+26,
+      py+46,
+      8,
+      7
+    );
+
+  }else{
+
+    ctx.fillRect(
+      px+8,
+      py+46,
+      8,
+      7
+    );
+
+    ctx.fillRect(
+      px+26,
+      py+44,
+      8,
+      9
+    );
+
+  }
+
+
+  /* ARM */
+
+  ctx.fillRect(
+    px+33,
+    py+24,
+    9,
+    6
+  );
+
+
+  /* PARTICLES */
+
+  for(
+    const p of particles
+  ){
+
+    ctx.globalAlpha=
+      Math.max(
+        0,
+        p.life
+      );
+
+    ctx.fillStyle=
+      "#53656d";
+
+    ctx.fillRect(
+      p.x,
+      p.y,
+      p.size,
+      p.size
+    );
+
+  }
+
+  ctx.globalAlpha=1;
+
+
+  /* 9500 EFFECT */
+
+  if(score>=9500){
+
+    ctx.fillStyle=
+      "rgba(255,190,0,.055)";
+
+    ctx.fillRect(
+      0,
+      0,
+      W,
+      H
+    );
+
+  }
+
+  if(score>=10000){
+
+    ctx.fillStyle=
+      "rgba(255,210,40,.10)";
+
+    ctx.fillRect(
+      0,
+      0,
+      W,
+      H
+    );
+
+  }
+
+}
+
+
+/* =========================================================
+   START GAME
+========================================================= */
+
+function startGame(){
+
+  initAudio();
+
+  try{
+
+    if(
+      audio &&
+      audio.state==="suspended"
+    ){
+
+      audio.resume();
+
+    }
+
+  }catch(e){}
+
+
+  /* RESET */
+
+  score=0;
+  level=1;
+
+  speedMultiplier=1;
+  worldSpeed=5.2;
+
+  distance=0;
+  obstacleDistance=0;
+
+  obstacles.length=0;
+  particles.length=0;
+
+  nextObstacle=
+    1300+
+    Math.random()*350;
+
+
+  /* PLAYER */
+
+  player.x=
+    Math.max(
+      45,
+      W*.14
+    );
+
+  player.y=
+    groundY-
+    player.h;
+
+  player.vy=0;
+  player.grounded=true;
+
+
+  /* UI */
+
+  document.getElementById(
+    "menu"
+  ).classList.add(
+    "hidden"
+  );
+
+  document.getElementById(
+    "gameover"
+  ).classList.add(
+    "hidden"
+  );
+
+
+  running=true;
+
+  updateHUD();
+
+
+  /*
+    IMPORTANT:
+
+    DO NOT call gameplayStart here.
+
+    Poki requires gameplayStart
+    on first player input.
+
+    Therefore it will fire when
+    player first taps/clicks/presses jump.
+  */
+
+  tone(
+    520,
+    .10,
+    "square",
+    .025
+  );
+
+}
+
+
+/* =========================================================
+   BUTTONS
+========================================================= */
+
+document.getElementById(
+  "playButton"
+).addEventListener(
+  "click",
+  function(e){
+
+    e.preventDefault();
+
+    /*
+      Play button itself is the
+      first player input.
+    */
+
+    startGame();
+
+    /*
+      Start gameplay immediately
+      because player intentionally
+      pressed PLAY.
+    */
+
+    pokiGameplayStart();
+
+  }
+);
+
+
+document.getElementById(
+  "againButton"
+).addEventListener(
+  "click",
+  function(e){
+
+    e.preventDefault();
+
+    startGame();
+
+    /*
+      PLAY AGAIN is also intentional
+      player input.
+    */
+
+    pokiGameplayStart();
+
+  }
+);
+
+
+/* =========================================================
+   PREVENT SCROLL
+========================================================= */
+
+document.addEventListener(
+  "touchmove",
+  function(e){
+
+    e.preventDefault();
+
+  },
+  {
+    passive:false
+  }
+);
+
+
+/* =========================================================
+   INITIALIZE GAME
+========================================================= */
+
+resize();
+updateHUD();
+
+
+/*
+  Game has loaded:
+  Canvas, UI and game logic are ready.
+
+  Wait a tiny moment so PokiSDK.init()
+  has a chance to resolve.
+
+  If SDK isn't ready, the call simply
+  does nothing; the game still works.
+*/
+
+function finishLoading(){
+
+  if(
+    pokiReady ||
+    window.PokiSDK
+  ){
+
+    pokiGameLoadingFinished();
+
+  }
+
+}
+
+/*
+  Call once after initial game setup.
+*/
+
+setTimeout(
+  finishLoading,
+  100
+);
+
+
+/*
+  Extra safety:
+  if SDK initialization finishes
+  slightly later, fire loading finished.
+*/
+
+const loadingCheck=
+  setInterval(
+    function(){
+
+      if(pokiReady){
+
+        pokiGameLoadingFinished();
+
+        clearInterval(
+          loadingCheck
+        );
+
+      }
+
+    },
+    100
+  );
+
+
+/*
+  Never leave this checking forever.
+*/
+
+setTimeout(
+  function(){
+
+    clearInterval(
+      loadingCheck
+    );
+
+  },
+  10000
+);
+
+
+/* =========================================================
+   MAIN LOOP
+========================================================= */
+
+function gameLoop(time){
+
+  let dt=1;
+
+  if(lastTime>0){
+
+    dt=
+      Math.min(
+        2,
+        (time-lastTime)/
+        16.6667
+      );
+
+  }
+
+  lastTime=time;
+
+  update(dt);
+  draw();
+
+  requestAnimationFrame(
+    gameLoop
+  );
+
+}
+
+requestAnimationFrame(
+  gameLoop
+);
+
+</script>
+
+</body>
+</html>
